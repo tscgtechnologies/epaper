@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { getStorageProvider } from "@/lib/storage";
 import { processPublicationPdf } from "@/lib/pdf/processor";
+import { fetchGoogleDrivePdfBuffer } from "@/lib/pdf/google-drive";
 
 export async function POST(req: Request) {
   const session = await getSession();
@@ -15,17 +16,14 @@ export async function POST(req: Request) {
     const title = formData.get("title") as string;
     const allowDownload = formData.get("allowDownload") === "true";
     const allowSearch = formData.get("allowSearch") === "true";
-    const file = formData.get("file") as File;
+    const file = formData.get("file") as File | null;
+    const driveUrl = formData.get("driveUrl") as string | null;
 
-    if (!editionId || !publicationDateStr || !title || !file) {
+    if (!editionId || !publicationDateStr || !title || (!file && !driveUrl)) {
       return NextResponse.json(
-        { error: "Edition, publication date, title, and PDF file are required" },
+        { error: "Edition, publication date, title, and either a PDF file or Google Drive URL are required" },
         { status: 400 }
       );
-    }
-
-    if (!file.name.toLowerCase().endsWith(".pdf") && file.type !== "application/pdf") {
-      return NextResponse.json({ error: "Only PDF files are supported" }, { status: 400 });
     }
 
     const publicationDate = new Date(publicationDateStr);
@@ -51,11 +49,23 @@ export async function POST(req: Request) {
       );
     }
 
-    const arrayBuffer = await file.arrayBuffer();
-    const pdfBuffer = Buffer.from(arrayBuffer);
+    let pdfBuffer: Buffer;
+    if (driveUrl) {
+      // Import PDF buffer directly from Google Drive URL
+      pdfBuffer = await fetchGoogleDrivePdfBuffer(driveUrl);
+    } else if (file) {
+      if (!file.name.toLowerCase().endsWith(".pdf") && file.type !== "application/pdf") {
+        return NextResponse.json({ error: "Only PDF files are supported" }, { status: 400 });
+      }
+      const arrayBuffer = await file.arrayBuffer();
+      pdfBuffer = Buffer.from(arrayBuffer);
+    } else {
+      return NextResponse.json({ error: "No PDF file or Google Drive link provided" }, { status: 400 });
+    }
+
     const pdfFileSize = pdfBuffer.length;
 
-    // Upload original PDF file to storage
+    // Upload PDF file to storage abstraction provider
     const storage = getStorageProvider();
     const fileKey = `publications/${editionId}/${publicationDateStr}-${Date.now()}.pdf`;
     const pdfUrl = await storage.upload(pdfBuffer, fileKey, "application/pdf");
@@ -86,7 +96,7 @@ export async function POST(req: Request) {
     return NextResponse.json({
       success: true,
       publicationId: publication.id,
-      message: "File uploaded successfully. Processing started.",
+      message: "Publication created and PDF processing initiated!",
     });
   } catch (error: any) {
     console.error("Upload API Error:", error);
