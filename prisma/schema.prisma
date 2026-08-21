@@ -1,0 +1,132 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+enum Role {
+  ADMIN
+  EDITOR
+}
+
+enum PublicationStatus {
+  DRAFT
+  UPLOADING
+  PROCESSING
+  READY
+  PUBLISHED
+  ARCHIVED
+  FAILED
+}
+
+model User {
+  id           String   @id @default(uuid())
+  name         String
+  email        String   @unique
+  passwordHash String   @map("password_hash")
+  role         Role     @default(ADMIN)
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  @@map("users")
+}
+
+model Newspaper {
+  id           String    @id @default(uuid())
+  name         String
+  slug         String    @unique
+  logoUrl      String?   @map("logo_url")
+  primaryColor String    @default("#1e3a8a") @map("primary_color")
+  active       Boolean   @default(true)
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+  editions     Edition[]
+
+  @@map("newspapers")
+}
+
+model EditionCategory {
+  id           String    @id @default(uuid())
+  name         String
+  slug         String    @unique
+  displayOrder Int       @default(0) @map("display_order")
+  editions     Edition[]
+
+  @@map("edition_categories")
+}
+
+model Edition {
+  id           String          @id @default(uuid())
+  newspaperId  String          @map("newspaper_id")
+  newspaper    Newspaper       @relation(fields: [newspaperId], references: [id], onDelete: Cascade)
+  categoryId   String          @map("category_id")
+  category     EditionCategory @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  name         String
+  slug         String          @unique
+  state        String?
+  district     String?
+  city         String?
+  displayOrder Int             @default(0) @map("display_order")
+  active       Boolean         @default(true)
+  createdAt    DateTime        @default(now()) @map("created_at")
+  updatedAt    DateTime        @updatedAt @map("updated_at")
+  publications Publication[]
+
+  @@map("editions")
+}
+
+model Publication {
+  id              String            @id @default(uuid())
+  editionId       String            @map("edition_id")
+  edition         Edition           @relation(fields: [editionId], references: [id], onDelete: Cascade)
+  publicationDate DateTime          @map("publication_date") @db.Date
+  title           String
+  pdfUrl          String            @map("pdf_url")
+  pdfFileSize     Int               @map("pdf_file_size")
+  coverImageUrl   String?           @map("cover_image_url")
+  totalPages      Int               @default(0) @map("total_pages")
+  status          PublicationStatus @default(DRAFT)
+  allowDownload   Boolean           @default(true) @map("allow_download")
+  allowSearch     Boolean           @default(true) @map("allow_search")
+  publishedAt     DateTime?         @map("published_at")
+  createdAt       DateTime          @default(now()) @map("created_at")
+  updatedAt       DateTime          @updatedAt @map("updated_at")
+
+  pages          PublicationPage[]
+  processingJobs ProcessingJob[]
+
+  @@unique([editionId, publicationDate], name: "unique_edition_date")
+  @@map("publications")
+}
+
+model PublicationPage {
+  id            String      @id @default(uuid())
+  publicationId String      @map("publication_id")
+  publication   Publication @relation(fields: [publicationId], references: [id], onDelete: Cascade)
+  pageNumber    Int         @map("page_number")
+  imageUrl      String?     @map("image_url")
+  thumbnailUrl  String?     @map("thumbnail_url")
+  width         Float       @default(0)
+  height        Float       @default(0)
+  extractedText String?     @map("extracted_text") @db.Text
+
+  @@unique([publicationId, pageNumber])
+  @@map("publication_pages")
+}
+
+model ProcessingJob {
+  id            String            @id @default(uuid())
+  publicationId String            @map("publication_id")
+  publication   Publication       @relation(fields: [publicationId], references: [id], onDelete: Cascade)
+  status        PublicationStatus @default(PROCESSING)
+  progress      Int               @default(0)
+  currentStep   String            @default("Queued") @map("current_step")
+  errorMessage  String?           @map("error_message")
+  createdAt     DateTime          @default(now()) @map("created_at")
+  completedAt   DateTime?         @map("completed_at")
+
+  @@map("processing_jobs")
+}
