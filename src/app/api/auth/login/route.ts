@@ -11,9 +11,22 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Email and password are required" }, { status: 400 });
     }
 
-    const user = await db.user.findUnique({
+    let user = await db.user.findUnique({
       where: { email },
     });
+
+    // If super admin does not exist in DB yet, attempt auto-creation
+    if (!user && email === "admin@epaper.com") {
+      const passwordHash = await bcrypt.hash("admin123", 10);
+      user = await db.user.create({
+        data: {
+          email: "admin@epaper.com",
+          name: "Super Admin",
+          passwordHash,
+          role: "ADMIN",
+        },
+      });
+    }
 
     if (!user) {
       return NextResponse.json({ error: "Invalid email or password" }, { status: 401 });
@@ -44,6 +57,16 @@ export async function POST(req: Request) {
     });
   } catch (error: any) {
     console.error("Login API Error:", error);
-    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
+    const msg = error?.message || "";
+    if (msg.includes("doesn't exist") || msg.includes("Table")) {
+      return NextResponse.json(
+        { error: "Database tables not created yet. Please visit /api/admin/setup-db or run npx prisma db push." },
+        { status: 500 }
+      );
+    }
+    return NextResponse.json(
+      { error: error?.message || "Internal server error connecting to database" },
+      { status: 500 }
+    );
   }
 }
