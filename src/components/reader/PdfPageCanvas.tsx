@@ -65,8 +65,16 @@ export default function PdfPageCanvas({
         const canvas = canvasRef.current;
         if (!canvas) return;
 
-        const baseViewport = page.getViewport({ scale: 1.2 });
-        const scaledViewport = page.getViewport({ scale: 1.2 * zoom });
+        const unscaledViewport = page.getViewport({ scale: 1.0 });
+
+        // Calculate dynamic mobile fit scale so page fits 100% inside mobile phone screen
+        let renderScale = 1.2 * zoom;
+        if (typeof window !== "undefined" && window.innerWidth < 640) {
+          const mobileScreenWidth = window.innerWidth - 16;
+          renderScale = (mobileScreenWidth / unscaledViewport.width) * zoom;
+        }
+
+        const scaledViewport = page.getViewport({ scale: renderScale });
 
         const context = canvas.getContext("2d");
         if (!context) return;
@@ -95,7 +103,7 @@ export default function PdfPageCanvas({
         if (isMounted) {
           setLoading(false);
           if (onPageLoaded) {
-            onPageLoaded({ width: baseViewport.width, height: baseViewport.height });
+            onPageLoaded({ width: unscaledViewport.width, height: unscaledViewport.height });
           }
         }
       } catch (err: any) {
@@ -123,7 +131,7 @@ export default function PdfPageCanvas({
   if (error || !pdfUrl) {
     if (fallbackImageUrl) {
       return (
-        <div className="bg-white rounded-md shadow-2xl overflow-hidden max-w-4xl">
+        <div className="bg-white rounded-md shadow-2xl overflow-hidden max-w-full">
           <img
             src={fallbackImageUrl}
             alt={`Page ${pageNumber}`}
@@ -142,14 +150,14 @@ export default function PdfPageCanvas({
   }
 
   return (
-    <div className="relative bg-white rounded-md shadow-2xl overflow-hidden max-w-4xl">
+    <div className="relative bg-white rounded-md shadow-2xl overflow-hidden max-w-full">
       {loading && (
         <div className="absolute inset-0 z-10 bg-slate-950/60 backdrop-blur-sm flex flex-col items-center justify-center gap-2 text-white">
           <Loader2 className="w-8 h-8 animate-spin text-blue-500" />
           <span className="text-xs font-medium">Rendering Page {pageNumber}...</span>
         </div>
       )}
-      <canvas ref={canvasRef} className="block transition-transform duration-150" />
+      <canvas ref={canvasRef} className="block max-w-full transition-transform duration-150" />
     </div>
   );
 }
