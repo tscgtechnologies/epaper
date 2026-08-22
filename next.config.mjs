@@ -2,6 +2,9 @@
 const nextConfig = {
   output: 'standalone',
   reactStrictMode: true,
+  generateBuildId: async () => {
+    return `build-${Date.now()}`;
+  },
   experimental: {
     serverComponentsExternalPackages: ['@napi-rs/canvas', 'pdfjs-dist'],
   },
