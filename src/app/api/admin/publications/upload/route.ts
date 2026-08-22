@@ -3,7 +3,7 @@ import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { getStorageProvider } from "@/lib/storage";
 import { processPublicationPdf } from "@/lib/pdf/processor";
-import { fetchGoogleDrivePdfBuffer } from "@/lib/pdf/google-drive";
+import { fetchGoogleDrivePdfBuffer, getGoogleDriveDirectUrl } from "@/lib/pdf/google-drive";
 
 export async function POST(req: Request) {
   const session = await getSession();
@@ -50,25 +50,28 @@ export async function POST(req: Request) {
     }
 
     let pdfBuffer: Buffer;
+    let pdfUrl: string;
+
     if (driveUrl) {
-      // Import PDF buffer directly from Google Drive URL
+      // Option B: Direct Google Drive Streaming (0 Bytes PDF file storage on Hostinger)
       pdfBuffer = await fetchGoogleDrivePdfBuffer(driveUrl);
+      pdfUrl = getGoogleDriveDirectUrl(driveUrl) || driveUrl;
     } else if (file) {
       if (!file.name.toLowerCase().endsWith(".pdf") && file.type !== "application/pdf") {
         return NextResponse.json({ error: "Only PDF files are supported" }, { status: 400 });
       }
       const arrayBuffer = await file.arrayBuffer();
       pdfBuffer = Buffer.from(arrayBuffer);
+
+      // Upload file to storage provider
+      const storage = getStorageProvider();
+      const fileKey = `publications/${editionId}/${publicationDateStr}-${Date.now()}.pdf`;
+      pdfUrl = await storage.upload(pdfBuffer, fileKey, "application/pdf");
     } else {
       return NextResponse.json({ error: "No PDF file or Google Drive link provided" }, { status: 400 });
     }
 
     const pdfFileSize = pdfBuffer.length;
-
-    // Upload PDF file to storage abstraction provider
-    const storage = getStorageProvider();
-    const fileKey = `publications/${editionId}/${publicationDateStr}-${Date.now()}.pdf`;
-    const pdfUrl = await storage.upload(pdfBuffer, fileKey, "application/pdf");
 
     // Create database publication record
     const publication = await db.publication.create({
@@ -88,7 +91,7 @@ export async function POST(req: Request) {
       },
     });
 
-    // Asynchronously kick off PDF background processing
+    // Asynchronously kick off PDF background processing (metadata, page text, cover thumbnail)
     processPublicationPdf(publication.id, pdfBuffer).catch((err) => {
       console.error(`[PDF Processing Error for publication ${publication.id}]:`, err);
     });
@@ -96,7 +99,7 @@ export async function POST(req: Request) {
     return NextResponse.json({
       success: true,
       publicationId: publication.id,
-      message: "Publication created and PDF processing initiated!",
+      message: "Publication created! Streaming PDF directly from Google Drive (Zero Hostinger disk usage).",
     });
   } catch (error: any) {
     console.error("Upload API Error:", error);
