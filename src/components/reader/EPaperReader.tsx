@@ -133,6 +133,7 @@ export default function EPaperReader({ publication, pages }: EPaperReaderProps) 
           onClose={() => setShowThumbnails(false)}
           pages={pageList}
           currentPage={currentPage}
+          pdfUrl={publication.pdfUrl}
           onPageSelect={(p) => setCurrentPage(p)}
         />
 
