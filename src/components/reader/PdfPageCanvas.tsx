@@ -15,6 +15,7 @@ interface PdfPageCanvasProps {
   zoom: number;
   fallbackImageUrl?: string;
   onPageLoaded?: (dimensions: { width: number; height: number }) => void;
+  onDocumentLoad?: (numPages: number) => void;
 }
 
 export default function PdfPageCanvas({
@@ -23,6 +24,7 @@ export default function PdfPageCanvas({
   zoom,
   fallbackImageUrl,
   onPageLoaded,
+  onDocumentLoad,
 }: PdfPageCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [loading, setLoading] = useState(true);
@@ -52,6 +54,10 @@ export default function PdfPageCanvas({
         const pdfDoc = await loadingTask.promise;
 
         if (!isMounted) return;
+
+        if (onDocumentLoad && pdfDoc.numPages) {
+          onDocumentLoad(pdfDoc.numPages);
+        }
 
         const page = await pdfDoc.getPage(pageNumber);
         if (!isMounted) return;

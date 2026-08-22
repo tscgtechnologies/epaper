@@ -21,9 +21,20 @@ export default function EPaperReader({ publication, pages }: EPaperReaderProps) 
   const [showSearch, setShowSearch] = useState(false);
   const [showShare, setShowShare] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [docTotalPages, setDocTotalPages] = useState<number | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
 
-  const totalPages = pages.length > 0 ? pages.length : publication.totalPages || 1;
+  const totalPages = docTotalPages || (pages.length > 0 ? pages.length : publication.totalPages || 1);
+
+  // Generate page items list for sidebar / navigation
+  const pageList = pages.length > 0
+    ? pages
+    : Array.from({ length: totalPages }, (_, i) => ({
+        id: `page-${i + 1}`,
+        pageNumber: i + 1,
+        imageUrl: publication.coverImageUrl || null,
+        thumbnailUrl: publication.coverImageUrl || null,
+      }));
 
   // Touch Swipe Handling
   const touchStartX = useRef(0);
@@ -81,9 +92,9 @@ export default function EPaperReader({ publication, pages }: EPaperReaderProps) 
     touchEndX.current = 0;
   };
 
-  const currentPageObj = pages.find((p) => p.pageNumber === currentPage) || pages[currentPage - 1];
+  const currentPageObj = pageList.find((p) => p.pageNumber === currentPage) || pageList[currentPage - 1];
   const secondPageObj = spreadMode
-    ? pages.find((p) => p.pageNumber === currentPage + 1) || pages[currentPage]
+    ? pageList.find((p) => p.pageNumber === currentPage + 1) || pageList[currentPage]
     : null;
 
   return (
@@ -113,7 +124,7 @@ export default function EPaperReader({ publication, pages }: EPaperReaderProps) 
         <ThumbnailsSidebar
           isOpen={showThumbnails}
           onClose={() => setShowThumbnails(false)}
-          pages={pages}
+          pages={pageList}
           currentPage={currentPage}
           onPageSelect={(p) => setCurrentPage(p)}
         />
@@ -144,6 +155,7 @@ export default function EPaperReader({ publication, pages }: EPaperReaderProps) 
               pageNumber={currentPage}
               zoom={zoom}
               fallbackImageUrl={currentPageObj?.imageUrl || currentPageObj?.thumbnailUrl || publication.coverImageUrl}
+              onDocumentLoad={(numPages) => setDocTotalPages(numPages)}
             />
 
             {spreadMode && currentPage < totalPages && (
@@ -171,7 +183,7 @@ export default function EPaperReader({ publication, pages }: EPaperReaderProps) 
       <SearchModal
         isOpen={showSearch}
         onClose={() => setShowSearch(false)}
-        pages={pages}
+        pages={pageList}
         onPageSelect={(p) => setCurrentPage(p)}
       />
 
