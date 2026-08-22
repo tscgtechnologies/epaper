@@ -67,31 +67,32 @@ export default function PdfPageCanvas({
 
         const unscaledViewport = page.getViewport({ scale: 1.0 });
 
-        // Calculate dynamic mobile fit scale so page fits 100% inside mobile phone screen
-        let renderScale = 1.2 * zoom;
+        // Calculate CSS layout width & height
+        let cssWidth = unscaledViewport.width * 1.2 * zoom;
         if (typeof window !== "undefined" && window.innerWidth < 640) {
-          const mobileScreenWidth = window.innerWidth - 16;
-          renderScale = (mobileScreenWidth / unscaledViewport.width) * zoom;
+          cssWidth = (window.innerWidth - 16) * zoom;
         }
+        const cssHeight = (cssWidth / unscaledViewport.width) * unscaledViewport.height;
 
-        const scaledViewport = page.getViewport({ scale: renderScale });
+        // 4K HiDPI Vector Supersampling (2.2x base scale for crystal-clear sharp text)
+        const dpr = typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1;
+        const superSampleScale = Math.max(2.2, dpr * 1.5 * zoom);
+        const highResViewport = page.getViewport({ scale: superSampleScale });
 
         const context = canvas.getContext("2d");
         if (!context) return;
 
-        // Use devicePixelRatio for high-DPI crisp newspaper text
-        const dpr = window.devicePixelRatio || 1;
-        canvas.width = Math.floor(scaledViewport.width * dpr);
-        canvas.height = Math.floor(scaledViewport.height * dpr);
+        // Canvas physical bitmap resolution
+        canvas.width = Math.floor(highResViewport.width);
+        canvas.height = Math.floor(highResViewport.height);
 
-        canvas.style.width = `${Math.floor(scaledViewport.width)}px`;
-        canvas.style.height = `${Math.floor(scaledViewport.height)}px`;
-
-        context.scale(dpr, dpr);
+        // CSS display size
+        canvas.style.width = `${Math.floor(cssWidth)}px`;
+        canvas.style.height = `${Math.floor(cssHeight)}px`;
 
         const renderContext = {
           canvasContext: context,
-          viewport: scaledViewport,
+          viewport: highResViewport,
         };
 
         const task = page.render(renderContext);
