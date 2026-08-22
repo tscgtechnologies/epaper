@@ -3,7 +3,7 @@ import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { getStorageProvider } from "@/lib/storage";
 import { processPublicationPdf } from "@/lib/pdf/processor";
-import { fetchGoogleDrivePdfBuffer, getGoogleDriveDirectUrl } from "@/lib/pdf/google-drive";
+import { fetchGoogleDrivePdfBuffer, extractGoogleDriveFileId } from "@/lib/pdf/google-drive";
 
 export async function POST(req: Request) {
   const session = await getSession();
@@ -53,9 +53,13 @@ export async function POST(req: Request) {
     let pdfUrl: string;
 
     if (driveUrl) {
-      // Option B: Direct Google Drive Streaming (0 Bytes PDF file storage on Hostinger)
+      // Option B: Google Drive Proxy Streaming (0 Bytes PDF file storage on Hostinger + 100% CORS fix)
       pdfBuffer = await fetchGoogleDrivePdfBuffer(driveUrl);
-      pdfUrl = getGoogleDriveDirectUrl(driveUrl) || driveUrl;
+      const fileId = extractGoogleDriveFileId(driveUrl);
+      if (!fileId) {
+        throw new Error("Invalid Google Drive URL. Please make sure to share a valid Google Drive file link.");
+      }
+      pdfUrl = `/api/pdf/stream?id=${fileId}`;
     } else if (file) {
       if (!file.name.toLowerCase().endsWith(".pdf") && file.type !== "application/pdf") {
         return NextResponse.json({ error: "Only PDF files are supported" }, { status: 400 });
@@ -99,7 +103,7 @@ export async function POST(req: Request) {
     return NextResponse.json({
       success: true,
       publicationId: publication.id,
-      message: "Publication created! Streaming PDF directly from Google Drive (Zero Hostinger disk usage).",
+      message: "Publication created! Streaming PDF directly from Google Drive.",
     });
   } catch (error: any) {
     console.error("Upload API Error:", error);
