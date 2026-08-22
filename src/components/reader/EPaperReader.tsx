@@ -15,7 +15,7 @@ interface EPaperReaderProps {
 
 export default function EPaperReader({ publication, pages }: EPaperReaderProps) {
   const [currentPage, setCurrentPage] = useState(1);
-  const [zoom, setZoom] = useState(1.0);
+  const [zoom, setZoom] = useState(0.9);
   const [spreadMode, setSpreadMode] = useState(false);
   const [showThumbnails, setShowThumbnails] = useState(false);
   const [showSearch, setShowSearch] = useState(false);
@@ -50,9 +50,9 @@ export default function EPaperReader({ publication, pages }: EPaperReaderProps) 
       } else if (e.key === "ArrowRight") {
         if (currentPage < totalPages) setCurrentPage((p) => p + 1);
       } else if (e.key === "+" || e.key === "=") {
-        setZoom((z) => Math.min(z + 0.25, 2.5));
+        setZoom((z) => Math.min(z + 0.2, 2.5));
       } else if (e.key === "-") {
-        setZoom((z) => Math.max(z - 0.25, 0.5));
+        setZoom((z) => Math.max(z - 0.2, 0.5));
       } else if (e.key === "f" || e.key === "F") {
         toggleFullscreen();
       }
@@ -98,7 +98,7 @@ export default function EPaperReader({ publication, pages }: EPaperReaderProps) 
     : null;
 
   return (
-    <div ref={containerRef} className="flex flex-col h-screen bg-slate-950 text-white overflow-hidden select-none">
+    <div ref={containerRef} className="flex flex-col min-h-screen bg-slate-950 text-white select-none">
       {/* Top Reader Toolbar */}
       <ReaderToolbar
         publication={publication}
@@ -109,9 +109,9 @@ export default function EPaperReader({ publication, pages }: EPaperReaderProps) 
         isFullscreen={isFullscreen}
         showThumbnails={showThumbnails}
         onPageChange={(p) => setCurrentPage(p)}
-        onZoomIn={() => setZoom((z) => Math.min(z + 0.25, 2.5))}
-        onZoomOut={() => setZoom((z) => Math.max(z - 0.25, 0.5))}
-        onFitWidth={() => setZoom(1.0)}
+        onZoomIn={() => setZoom((z) => Math.min(z + 0.2, 2.5))}
+        onZoomOut={() => setZoom((z) => Math.max(z - 0.2, 0.5))}
+        onFitWidth={() => setZoom(0.9)}
         onToggleSpread={() => setSpreadMode(!spreadMode)}
         onToggleFullscreen={toggleFullscreen}
         onToggleThumbnails={() => setShowThumbnails(!showThumbnails)}
@@ -134,21 +134,22 @@ export default function EPaperReader({ publication, pages }: EPaperReaderProps) 
           onTouchStart={handleTouchStart}
           onTouchMove={handleTouchMove}
           onTouchEnd={handleTouchEnd}
-          className="flex-1 overflow-auto p-4 sm:p-8 flex items-center justify-center relative bg-slate-950"
+          className="flex-1 overflow-auto p-4 sm:p-6 flex items-start justify-center relative bg-slate-950 min-h-[calc(100vh-140px)]"
         >
           {/* Previous Page Floating Button */}
           <button
             onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
             disabled={currentPage <= 1}
-            className="absolute left-4 top-1/2 -translate-y-1/2 z-10 p-3 rounded-full bg-slate-900/80 hover:bg-blue-600 border border-slate-800 text-white shadow-2xl transition disabled:opacity-0"
+            className="fixed left-4 top-1/2 -translate-y-1/2 z-20 p-3 rounded-full bg-slate-900/90 hover:bg-amber-500 hover:text-slate-950 border border-slate-700 text-white shadow-2xl transition disabled:opacity-0"
+            title="Previous Page"
           >
             <ChevronLeft className="w-6 h-6" />
           </button>
 
           {/* Page Rendering Area with PDF.js Canvas Engine */}
           <div
-            className="flex gap-4 items-center justify-center transition-transform duration-200"
-            style={{ transformOrigin: "center center" }}
+            className="flex gap-4 items-start justify-center transition-transform duration-200 pt-2 pb-16"
+            style={{ transformOrigin: "top center" }}
           >
             <PdfPageCanvas
               pdfUrl={publication.pdfUrl}
@@ -172,7 +173,8 @@ export default function EPaperReader({ publication, pages }: EPaperReaderProps) 
           <button
             onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
             disabled={currentPage >= totalPages}
-            className="absolute right-4 top-1/2 -translate-y-1/2 z-10 p-3 rounded-full bg-slate-900/80 hover:bg-blue-600 border border-slate-800 text-white shadow-2xl transition disabled:opacity-0"
+            className="fixed right-4 top-1/2 -translate-y-1/2 z-20 p-3 rounded-full bg-slate-900/90 hover:bg-amber-500 hover:text-slate-950 border border-slate-700 text-white shadow-2xl transition disabled:opacity-0"
+            title="Next Page"
           >
             <ChevronRight className="w-6 h-6" />
           </button>
