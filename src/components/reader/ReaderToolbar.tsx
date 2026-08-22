@@ -65,40 +65,39 @@ export default function ReaderToolbar({
   onOpenShare,
 }: ReaderToolbarProps) {
   return (
-    <header className="bg-slate-950 border-b border-slate-800/90 text-white sticky top-0 z-30 shadow-xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 select-none">
+    <header className="bg-slate-950 border-b border-slate-800 text-white sticky top-0 z-30 shadow-xl px-2 sm:px-4 py-2 flex flex-wrap items-center justify-between gap-2 select-none">
       {/* Left: Home & Newspaper Edition Title */}
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-2">
         <Link
           href="/"
-          className="p-2 text-slate-400 hover:text-white bg-slate-900 hover:bg-slate-800 rounded-xl border border-slate-800 transition"
+          className="p-1.5 sm:p-2 text-slate-400 hover:text-white bg-slate-900 hover:bg-slate-800 rounded-lg border border-slate-800 transition shrink-0"
           title="Back to Home"
         >
           <Home className="w-4 h-4" />
         </Link>
 
-        <div className="hidden sm:block border-l border-slate-800/80 pl-3">
-          <h1 className="font-serif font-bold text-base text-white leading-tight">
+        <div className="border-l border-slate-800/80 pl-2 max-w-[140px] xs:max-w-[200px] sm:max-w-none truncate">
+          <h1 className="font-serif font-bold text-xs sm:text-base text-white leading-tight truncate">
             {publication.edition.name}
           </h1>
-          <span className="text-[11px] font-sans text-slate-400 font-medium">
-            {formatDate(publication.publicationDate, "EEEE, dd MMMM yyyy")}
+          <span className="text-[10px] sm:text-[11px] font-sans text-slate-400 font-medium block truncate">
+            {formatDate(publication.publicationDate, "dd MMM yyyy")}
           </span>
         </div>
       </div>
 
       {/* Center: Page Controls */}
-      <div className="flex items-center gap-2 bg-slate-900 px-3 py-1.5 rounded-xl border border-slate-800/90 shadow-inner">
+      <div className="flex items-center gap-1 sm:gap-2 bg-slate-900 px-2 sm:px-3 py-1 rounded-lg border border-slate-800 shadow-inner">
         <button
           onClick={() => onPageChange(currentPage - 1)}
           disabled={currentPage <= 1}
-          className="p-1 text-slate-300 hover:text-white disabled:opacity-30 rounded-lg hover:bg-slate-800 transition"
-          title="Previous Page (Left Arrow)"
+          className="p-1 text-slate-300 hover:text-white disabled:opacity-30 rounded hover:bg-slate-800 transition"
+          title="Previous Page"
         >
-          <ChevronLeft className="w-5 h-5" />
+          <ChevronLeft className="w-4 h-4 sm:w-5 sm:h-5" />
         </button>
 
-        <div className="flex items-center gap-1.5 text-xs text-slate-300 font-semibold">
-          <span className="text-slate-400 hidden xs:inline">Page</span>
+        <div className="flex items-center gap-1 text-xs text-slate-300 font-semibold">
           <input
             type="number"
             min={1}
@@ -108,28 +107,28 @@ export default function ReaderToolbar({
               const p = parseInt(e.target.value);
               if (p >= 1 && p <= totalPages) onPageChange(p);
             }}
-            className="w-10 bg-slate-950 border border-slate-700/80 text-center font-bold text-white rounded-md px-1 py-0.5 focus:outline-none focus:border-blue-500"
+            className="w-8 sm:w-10 bg-slate-950 border border-slate-700/80 text-center font-bold text-white rounded px-1 py-0.5 focus:outline-none focus:border-amber-500 text-xs"
           />
-          <span className="text-slate-400">of {totalPages}</span>
+          <span className="text-slate-400 text-[11px] sm:text-xs">/ {totalPages}</span>
         </div>
 
         <button
           onClick={() => onPageChange(currentPage + 1)}
           disabled={currentPage >= totalPages}
-          className="p-1 text-slate-300 hover:text-white disabled:opacity-30 rounded-lg hover:bg-slate-800 transition"
-          title="Next Page (Right Arrow)"
+          className="p-1 text-slate-300 hover:text-white disabled:opacity-30 rounded hover:bg-slate-800 transition"
+          title="Next Page"
         >
-          <ChevronRight className="w-5 h-5" />
+          <ChevronRight className="w-4 h-4 sm:w-5 sm:h-5" />
         </button>
       </div>
 
-      {/* Right: Zoom, Thumbnails, Search, Share, Download, Fullscreen */}
-      <div className="flex items-center gap-1.5">
+      {/* Right: Zoom, Thumbnails, Search, Share, Fullscreen */}
+      <div className="flex items-center gap-1 sm:gap-1.5">
         <button
           onClick={onToggleThumbnails}
-          className={`p-2 rounded-xl border transition ${
+          className={`p-1.5 sm:p-2 rounded-lg border transition ${
             showThumbnails
-              ? "bg-blue-600 text-white border-blue-500 shadow-lg shadow-blue-600/20"
+              ? "bg-amber-500 text-slate-950 border-amber-400 shadow-md font-bold"
               : "bg-slate-900 border-slate-800 text-slate-300 hover:bg-slate-800 hover:text-white"
           }`}
           title="Page Thumbnails Drawer"
@@ -137,42 +136,42 @@ export default function ReaderToolbar({
           <Grid className="w-4 h-4" />
         </button>
 
-        {/* Zoom Controls (Desktop) */}
-        <div className="hidden md:flex items-center gap-1 bg-slate-900 border border-slate-800 rounded-xl px-1.5 py-0.5">
+        {/* Zoom Controls (Mobile Friendly) */}
+        <div className="flex items-center gap-0.5 sm:gap-1 bg-slate-900 border border-slate-800 rounded-lg px-1 py-0.5">
           <button
             onClick={onZoomOut}
-            className="p-1.5 text-slate-300 hover:text-white hover:bg-slate-800 rounded-lg transition"
-            title="Zoom Out (-)"
+            className="p-1 text-slate-300 hover:text-white hover:bg-slate-800 rounded transition"
+            title="Zoom Out"
           >
-            <ZoomOut className="w-4 h-4" />
+            <ZoomOut className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
           </button>
 
           <button
             onClick={onFitWidth}
-            className="px-2 py-1 text-[11px] font-mono text-slate-300 hover:text-white hover:bg-slate-800 rounded-md transition font-semibold"
-            title="Fit Width / Zoom Level"
+            className="px-1.5 py-0.5 text-[10px] sm:text-[11px] font-mono text-slate-300 hover:text-white hover:bg-slate-800 rounded transition font-bold"
+            title="Fit Width"
           >
             {Math.round(zoom * 100)}%
           </button>
 
           <button
             onClick={onZoomIn}
-            className="p-1.5 text-slate-300 hover:text-white hover:bg-slate-800 rounded-lg transition"
-            title="Zoom In (+)"
+            className="p-1 text-slate-300 hover:text-white hover:bg-slate-800 rounded transition"
+            title="Zoom In"
           >
-            <ZoomIn className="w-4 h-4" />
+            <ZoomIn className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
           </button>
         </div>
 
-        {/* 1-Page / 2-Page Spread Toggle (Desktop) */}
+        {/* 1-Page / 2-Page Spread Toggle (Tablet/Desktop) */}
         <button
           onClick={onToggleSpread}
-          className={`hidden lg:flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition ${
+          className={`hidden md:flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold border transition ${
             spreadMode
-              ? "bg-blue-600/20 text-blue-400 border-blue-500/40"
+              ? "bg-amber-500/20 text-amber-400 border-amber-500/40"
               : "bg-slate-900 border-slate-800 text-slate-300 hover:bg-slate-800"
           }`}
-          title="Toggle 2-Page Spread View"
+          title="Toggle 2-Page Spread"
         >
           <BookOpen className="w-3.5 h-3.5" />
           {spreadMode ? "2-Page" : "1-Page"}
@@ -181,8 +180,8 @@ export default function ReaderToolbar({
         {publication.allowSearch && (
           <button
             onClick={onOpenSearch}
-            className="p-2 bg-slate-900 border border-slate-800 text-slate-300 hover:bg-slate-800 hover:text-white rounded-xl transition"
-            title="Search Newspaper Text"
+            className="p-1.5 sm:p-2 bg-slate-900 border border-slate-800 text-slate-300 hover:bg-slate-800 hover:text-white rounded-lg transition"
+            title="Search Text"
           >
             <Search className="w-4 h-4" />
           </button>
@@ -190,8 +189,8 @@ export default function ReaderToolbar({
 
         <button
           onClick={onOpenShare}
-          className="p-2 bg-slate-900 border border-slate-800 text-slate-300 hover:bg-slate-800 hover:text-white rounded-xl transition"
-          title="Share Newspaper Edition"
+          className="p-1.5 sm:p-2 bg-slate-900 border border-slate-800 text-slate-300 hover:bg-slate-800 hover:text-white rounded-lg transition"
+          title="Share Edition"
         >
           <Share2 className="w-4 h-4" />
         </button>
@@ -200,8 +199,8 @@ export default function ReaderToolbar({
           <a
             href={publication.pdfUrl}
             download
-            className="p-2 bg-slate-900 border border-slate-800 text-slate-300 hover:bg-slate-800 hover:text-white rounded-xl transition"
-            title="Download PDF Edition"
+            className="hidden xs:flex p-1.5 sm:p-2 bg-slate-900 border border-slate-800 text-slate-300 hover:bg-slate-800 hover:text-white rounded-lg transition"
+            title="Download PDF"
           >
             <Download className="w-4 h-4" />
           </a>
@@ -209,8 +208,8 @@ export default function ReaderToolbar({
 
         <button
           onClick={onToggleFullscreen}
-          className="p-2 bg-slate-900 border border-slate-800 text-slate-300 hover:bg-slate-800 hover:text-white rounded-xl transition"
-          title="Toggle Fullscreen (F)"
+          className="hidden xs:flex p-1.5 sm:p-2 bg-slate-900 border border-slate-800 text-slate-300 hover:bg-slate-800 hover:text-white rounded-lg transition"
+          title="Fullscreen"
         >
           {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
         </button>

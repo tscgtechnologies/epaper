@@ -15,7 +15,7 @@ interface EPaperReaderProps {
 
 export default function EPaperReader({ publication, pages }: EPaperReaderProps) {
   const [currentPage, setCurrentPage] = useState(1);
-  const [zoom, setZoom] = useState(0.9);
+  const [zoom, setZoom] = useState(0.85);
   const [spreadMode, setSpreadMode] = useState(false);
   const [showThumbnails, setShowThumbnails] = useState(false);
   const [showSearch, setShowSearch] = useState(false);
@@ -23,6 +23,13 @@ export default function EPaperReader({ publication, pages }: EPaperReaderProps) 
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [docTotalPages, setDocTotalPages] = useState<number | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
+
+  // Mobile initial zoom calculation
+  useEffect(() => {
+    if (typeof window !== "undefined" && window.innerWidth < 640) {
+      setZoom(0.6);
+    }
+  }, []);
 
   const totalPages = docTotalPages || (pages.length > 0 ? pages.length : publication.totalPages || 1);
 
@@ -52,7 +59,7 @@ export default function EPaperReader({ publication, pages }: EPaperReaderProps) 
       } else if (e.key === "+" || e.key === "=") {
         setZoom((z) => Math.min(z + 0.2, 2.5));
       } else if (e.key === "-") {
-        setZoom((z) => Math.max(z - 0.2, 0.5));
+        setZoom((z) => Math.max(z - 0.2, 0.4));
       } else if (e.key === "f" || e.key === "F") {
         toggleFullscreen();
       }
@@ -83,9 +90,9 @@ export default function EPaperReader({ publication, pages }: EPaperReaderProps) 
   const handleTouchEnd = () => {
     if (!touchStartX.current || !touchEndX.current) return;
     const diff = touchStartX.current - touchEndX.current;
-    if (diff > 50) {
+    if (diff > 40) {
       if (currentPage < totalPages) setCurrentPage((p) => p + 1);
-    } else if (diff < -50) {
+    } else if (diff < -40) {
       if (currentPage > 1) setCurrentPage((p) => p - 1);
     }
     touchStartX.current = 0;
@@ -110,8 +117,8 @@ export default function EPaperReader({ publication, pages }: EPaperReaderProps) 
         showThumbnails={showThumbnails}
         onPageChange={(p) => setCurrentPage(p)}
         onZoomIn={() => setZoom((z) => Math.min(z + 0.2, 2.5))}
-        onZoomOut={() => setZoom((z) => Math.max(z - 0.2, 0.5))}
-        onFitWidth={() => setZoom(0.9)}
+        onZoomOut={() => setZoom((z) => Math.max(z - 0.2, 0.4))}
+        onFitWidth={() => setZoom(typeof window !== "undefined" && window.innerWidth < 640 ? 0.6 : 0.85)}
         onToggleSpread={() => setSpreadMode(!spreadMode)}
         onToggleFullscreen={toggleFullscreen}
         onToggleThumbnails={() => setShowThumbnails(!showThumbnails)}
@@ -134,21 +141,21 @@ export default function EPaperReader({ publication, pages }: EPaperReaderProps) 
           onTouchStart={handleTouchStart}
           onTouchMove={handleTouchMove}
           onTouchEnd={handleTouchEnd}
-          className="flex-1 overflow-auto p-4 sm:p-6 flex items-start justify-center relative bg-slate-950 min-h-[calc(100vh-140px)]"
+          className="flex-1 overflow-auto p-2 sm:p-6 flex items-start justify-center relative bg-slate-950 min-h-[calc(100vh-120px)]"
         >
           {/* Previous Page Floating Button */}
           <button
             onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
             disabled={currentPage <= 1}
-            className="fixed left-4 top-1/2 -translate-y-1/2 z-20 p-3 rounded-full bg-slate-900/90 hover:bg-amber-500 hover:text-slate-950 border border-slate-700 text-white shadow-2xl transition disabled:opacity-0"
+            className="fixed left-2 sm:left-4 top-1/2 -translate-y-1/2 z-20 p-2 sm:p-3 rounded-full bg-slate-900/90 hover:bg-amber-500 hover:text-slate-950 border border-slate-700 text-white shadow-2xl transition disabled:opacity-0"
             title="Previous Page"
           >
-            <ChevronLeft className="w-6 h-6" />
+            <ChevronLeft className="w-5 h-5 sm:w-6 sm:h-6" />
           </button>
 
           {/* Page Rendering Area with PDF.js Canvas Engine */}
           <div
-            className="flex gap-4 items-start justify-center transition-transform duration-200 pt-2 pb-16"
+            className="flex gap-4 items-start justify-center transition-transform duration-200 pt-1 pb-16"
             style={{ transformOrigin: "top center" }}
           >
             <PdfPageCanvas
@@ -173,10 +180,10 @@ export default function EPaperReader({ publication, pages }: EPaperReaderProps) 
           <button
             onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
             disabled={currentPage >= totalPages}
-            className="fixed right-4 top-1/2 -translate-y-1/2 z-20 p-3 rounded-full bg-slate-900/90 hover:bg-amber-500 hover:text-slate-950 border border-slate-700 text-white shadow-2xl transition disabled:opacity-0"
+            className="fixed right-2 sm:right-4 top-1/2 -translate-y-1/2 z-20 p-2 sm:p-3 rounded-full bg-slate-900/90 hover:bg-amber-500 hover:text-slate-950 border border-slate-700 text-white shadow-2xl transition disabled:opacity-0"
             title="Next Page"
           >
-            <ChevronRight className="w-6 h-6" />
+            <ChevronRight className="w-5 h-5 sm:w-6 sm:h-6" />
           </button>
         </div>
       </div>
